@@ -3,7 +3,7 @@ services:
     name: labcontrol-ug
     runtime: node
     plan: free
-    buildCommand: npm --prefix Backend install && npm --prefix Frontend install && npm --prefix Frontend run build
+    buildCommand: npm --prefix Backend install --omit=dev && npm --prefix Frontend install --include=dev && npm --prefix Frontend run build
     startCommand: npm --prefix Backend start
     healthCheckPath: /api/health
     envVars:
