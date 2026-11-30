@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { API_URL } from '../config/api';
 import styles from './GestionModelos.module.css';
 
 export default function GestionModelos() {
@@ -19,7 +20,7 @@ export default function GestionModelos() {
   const cargarModelos = async () => {
     setCargando(true);
     try {
-      const res = await fetch('http://localhost:3000/api/modelos', {
+      const res = await fetch(`${API_URL}/api/modelos`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -38,7 +39,7 @@ export default function GestionModelos() {
     e.preventDefault();
     setGuardando(true);
     try {
-      await fetch('http://localhost:3000/api/modelos', {
+      await fetch(`${API_URL}/api/modelos`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -59,7 +60,7 @@ export default function GestionModelos() {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Estás seguro de que deseas eliminar este modelo?')) return;
     try {
-      await fetch(`http://localhost:3000/api/modelos/${id}`, { 
+      await fetch(`${API_URL}/api/modelos/${id}`, { 
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -84,7 +85,7 @@ export default function GestionModelos() {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      await fetch(`http://localhost:3000/api/modelos/${modeloEditando}`, {
+      await fetch(`${API_URL}/api/modelos/${modeloEditando}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',

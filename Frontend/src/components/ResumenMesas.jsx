@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { API_URL } from '../config/api';
 import styles from './ResumenMesas.module.css';
 
 export default function ResumenMesas() {
@@ -13,14 +14,15 @@ export default function ResumenMesas() {
   const [guardando, setGuardando] = useState(false);
   const [editKitList, setEditKitList] = useState([]);
   const [editUsarTimer, setEditUsarTimer] = useState(true);
+  const [editMinutosAntes, setEditMinutosAntes] = useState(15);
 
   // Carga paralela de mesas y sesiones activas utilizando el token del administrador
   const cargarDatos = useCallback(async () => {
     try {
       const tokenActual = localStorage.getItem('token'); 
       const [resMesas, resSesiones] = await Promise.all([
-        fetch('http://localhost:3000/api/mesas'),
-        fetch('http://localhost:3000/api/sesiones', {
+        fetch(`${API_URL}/api/mesas`),
+        fetch(`${API_URL}/api/sesiones`, {
           method: 'GET',
           headers: { 
             'Content-Type': 'application/json',
@@ -76,7 +78,7 @@ export default function ResumenMesas() {
     setGuardando(true);
     try {
       const tokenActual = localStorage.getItem('token');
-      const kitJSON = { _usar_timer: editUsarTimer };
+      const kitJSON = { _usar_timer: editUsarTimer, _minutos_antes: editMinutosAntes };
       
       editKitList.forEach(item => {
         if (item.nombre.trim() !== '') {
@@ -88,7 +90,7 @@ export default function ResumenMesas() {
         }
       });
 
-      const res = await fetch(`http://localhost:3000/api/mesas/${mesaSeleccionada.mesa.id}`, {
+      const res = await fetch(`${API_URL}/api/mesas/${mesaSeleccionada.mesa.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -121,6 +123,8 @@ export default function ResumenMesas() {
     
     let kitObj = m.kit_accesorios;
     if (!kitObj) {
+      setEditUsarTimer(true);
+      setEditMinutosAntes(15);
       setEditKitList([]);
       return;
     }
@@ -136,12 +140,14 @@ export default function ResumenMesas() {
     let kitArreglo = [];
     if (Array.isArray(kitObj)) {
       setEditUsarTimer(true);
+      setEditMinutosAntes(15);
       kitArreglo = kitObj.map(item => ({
         nombre: item.nombre || 'Accesorio',
         cantidad_ideal: item.cantidad_ideal || 1
       }));
     } else if (typeof kitObj === 'object' && kitObj !== null) {
       setEditUsarTimer('_usar_timer' in kitObj ? Boolean(kitObj._usar_timer) : true);
+      setEditMinutosAntes(Number(kitObj._minutos_antes) === 10 ? 10 : 15);
       kitArreglo = Object.entries(kitObj)
         .filter(([key]) => !key.startsWith('_'))
         .map(([key, item]) => {
@@ -249,8 +255,38 @@ export default function ResumenMesas() {
                     onChange={(e) => setEditUsarTimer(e.target.checked)}
                     style={{ width: '18px', height: '18px', accentColor: '#1e40af' }}
                   />
-                  Usar temporizador de fin de clase (Bloques de 2h: cierre automático a las :45)
+                  Usar temporizador de fin de clase (Bloques de 2h: cierre automático a las :{60 - editMinutosAntes})
                 </label>
+
+                {editUsarTimer && (
+                  <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e3a8a' }}>
+                      Corte antes de terminar las 2h:
+                    </span>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      {[15, 10].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => setEditMinutosAntes(mins)}
+                          style={{
+                            padding: '0.35rem 0.7rem',
+                            borderRadius: '6px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            border: '1.5px solid',
+                            borderColor: editMinutosAntes === mins ? '#1e40af' : '#cbd5e1',
+                            background: editMinutosAntes === mins ? '#1e40af' : '#ffffff',
+                            color: editMinutosAntes === mins ? '#ffffff' : '#475569'
+                          }}
+                        >
+                          {mins} min antes (:{60 - mins})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className={styles.seccionKit}>

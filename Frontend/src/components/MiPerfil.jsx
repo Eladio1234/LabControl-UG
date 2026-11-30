@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../config/supabase';
+import { API_URL } from '../config/api';
 import styles from './MiPerfil.module.css';
 
 export default function MiPerfil() {
@@ -72,7 +73,7 @@ export default function MiPerfil() {
       const timestamp = new Date().getTime();
       const nuevaFirmaUrl = `${publicUrlData.publicUrl}?t=${timestamp}`;
 
-      const respuesta = await fetch(`http://localhost:3000/api/admins/${adminId}`, {
+      const respuesta = await fetch(`${API_URL}/api/admins/${adminId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { API_URL, getAlumnoBaseUrl } from '../config/api';
 import styles from './InventarioMesas.module.css';
 import ModalMesa from './ModalMesa.jsx';
 
@@ -11,13 +12,13 @@ export default function InventarioMesas() {
   const [mesaAEditar, setMesaAEditar] = useState(null);
   
   // URL base de la aplicación del alumno para generar los códigos QR
-  const baseUrlAlumno = import.meta.env.VITE_ALUMNO_APP_URL || 'http://localhost:5173';
+  const baseUrlAlumno = getAlumnoBaseUrl();
 
   // Obtiene la lista general de mesas del inventario
   const obtenerMesas = async () => {
     try {
       setCargando(true);
-      const res = await fetch('http://localhost:3000/api/mesas');
+      const res = await fetch(`${API_URL}/api/mesas`);
       if (!res.ok) throw new Error('Error al conectar con el servidor');
       setMesas(await res.json());
     } catch (err) { 

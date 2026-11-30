@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: labcontrol-ug
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix Backend install && npm --prefix Frontend install && npm --prefix Frontend run build
+    startCommand: npm --prefix Backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: America/Mexico_City
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false

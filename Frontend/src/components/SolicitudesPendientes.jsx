@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { API_URL } from '../config/api';
 import styles from './SolicitudesPendientes.module.css';
 
 export default function SolicitudesPendientes() {
@@ -11,7 +12,7 @@ export default function SolicitudesPendientes() {
   const obtenerSolicitudes = useCallback(async (mostrarCarga = true) => {
     try {
       if (mostrarCarga) setCargando(true);
-      const respuesta = await fetch('http://localhost:3000/api/sesiones?estado=solicitada', {
+      const respuesta = await fetch(`${API_URL}/api/sesiones?estado=solicitada`, {
         method: 'GET',
         headers: { 
           'Content-Type': 'application/json',
@@ -38,7 +39,7 @@ export default function SolicitudesPendientes() {
   // Gestiona la aprobación o rechazo de una sesión pendiente
   const procesarSolicitud = async (idSesion, accion) => {
     try {
-      const respuesta = await fetch(`http://localhost:3000/api/sesiones/${idSesion}/${accion}`, { 
+      const respuesta = await fetch(`${API_URL}/api/sesiones/${idSesion}/${accion}`, { 
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` }
       });

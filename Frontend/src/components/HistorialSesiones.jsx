@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { API_URL } from '../config/api';
 import styles from './HistorialSesiones.module.css';
 
 const STORAGE_KEY_SEMESTRES = 'labcontrol_semestres_registrados';
@@ -156,7 +157,7 @@ export default function HistorialSesiones() {
   useEffect(() => {
     const cargarMesas = async () => {
       try {
-        const res = await fetch('http://localhost:3000/api/mesas');
+        const res = await fetch(`${API_URL}/api/mesas`);
         if (res.ok) {
           const data = await res.json();
           const ordenadas = data.sort((a, b) => a.numero_mesa - b.numero_mesa);
@@ -189,7 +190,7 @@ export default function HistorialSesiones() {
           params.set('fecha', fechaFiltro);
         }
 
-        const url = `http://localhost:3000/api/sesiones?${params.toString()}`;
+        const url = `${API_URL}/api/sesiones?${params.toString()}`;
         const respuesta = await fetch(url, {
           method: 'GET',
           headers: {

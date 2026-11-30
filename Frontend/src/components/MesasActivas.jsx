@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { API_URL } from '../config/api';
 import styles from './MesasActivas.module.css';
 
 export default function MesasActivas() {
@@ -12,7 +13,7 @@ export default function MesasActivas() {
   const cargarMesasActivas = useCallback(async (mostrarLoader = true) => {
     if (mostrarLoader) setCargando(true);
     try {
-      const res = await fetch('http://localhost:3000/api/sesiones', {
+      const res = await fetch(`${API_URL}/api/sesiones`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const datos = await res.json();
@@ -37,7 +38,7 @@ export default function MesasActivas() {
     e.preventDefault();
     const adminId = localStorage.getItem('admin_id');
     try {
-      const res = await fetch(`http://localhost:3000/api/sesiones/${sesionCerrando.id}/finalizar`, {
+      const res = await fetch(`${API_URL}/api/sesiones/${sesionCerrando.id}/finalizar`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({ ...formSalida, admin_id: adminId })

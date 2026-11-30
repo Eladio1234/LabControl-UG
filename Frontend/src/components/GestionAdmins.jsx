@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { API_URL } from '../config/api';
 import styles from './GestionAdmins.module.css';
 
 export default function GestionAdmins() {
@@ -19,7 +20,7 @@ export default function GestionAdmins() {
   // Carga la lista global de administradores registrados
   const cargarAdmins = async () => {
     try {
-      const res = await fetch('http://localhost:3000/api/admins', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetch(`${API_URL}/api/admins`, { headers: { 'Authorization': `Bearer ${token}` } });
       const datos = await res.json();
       if (res.ok) setAdmins(datos);
     } catch (error) { 
@@ -36,7 +37,7 @@ export default function GestionAdmins() {
     e.preventDefault();
     setMensaje({ texto: 'Creando administrador...', tipo: 'info' });
     try {
-      const res = await fetch('http://localhost:3000/api/admins', {
+      const res = await fetch(`${API_URL}/api/admins`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(form)
@@ -56,7 +57,7 @@ export default function GestionAdmins() {
   const handleDelete = async (id) => {
     if (!window.confirm('¿Eliminar este administrador de forma permanente?')) return;
     try {
-      const res = await fetch(`http://localhost:3000/api/admins/${id}`, {
+      const res = await fetch(`${API_URL}/api/admins/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -80,7 +81,7 @@ export default function GestionAdmins() {
   const handleUpdate = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch(`http://localhost:3000/api/admins/${adminEditando}`, {
+      const res = await fetch(`${API_URL}/api/admins/${adminEditando}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(formEdit)

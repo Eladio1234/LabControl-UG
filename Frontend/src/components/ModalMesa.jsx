@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { API_URL, getAlumnoBaseUrl } from '../config/api';
 import styles from './ModalMesa.module.css';
 
 const KIT_BASE_MESA = [
@@ -58,6 +59,21 @@ const leerUsarTimer = (kitObj) => {
   return true;
 };
 
+const leerMinutosAntesTimer = (kitObj) => {
+  if (!kitObj) return 15;
+  let obj = kitObj;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch (e) {}
+    if (typeof obj === 'string') {
+      try { obj = JSON.parse(obj); } catch (e) {}
+    }
+  }
+  if (typeof obj === 'object' && obj !== null && '_minutos_antes' in obj) {
+    return Number(obj._minutos_antes) === 10 ? 10 : 15;
+  }
+  return 15;
+};
+
 export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }) {
   const [modelos, setModelos] = useState([]);
   const [cargandoModelos, setCargandoModelos] = useState(true);
@@ -75,6 +91,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
 
   const [kitList, setKitList] = useState(KIT_BASE_MESA);
   const [usarTimer, setUsarTimer] = useState(true);
+  const [minutosAntes, setMinutosAntes] = useState(15);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
 
@@ -82,7 +99,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
   useEffect(() => {
     async function cargarDatos() {
       try {
-        const res = await fetch('http://localhost:3000/api/modelos');
+        const res = await fetch(`${API_URL}/api/modelos`);
         setModelos(await res.json());
         if (esEdicion) {
           setForm({
@@ -96,9 +113,11 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
           const kitActual = parsearKit(mesaAEditar.kit_accesorios);
           setKitList(kitActual.length > 0 ? kitActual : KIT_BASE_MESA);
           setUsarTimer(leerUsarTimer(mesaAEditar.kit_accesorios));
+          setMinutosAntes(leerMinutosAntesTimer(mesaAEditar.kit_accesorios));
         } else {
           setKitList(KIT_BASE_MESA.map(item => ({ ...item })));
           setUsarTimer(true);
+          setMinutosAntes(15);
         }
       } catch (err) { 
         console.error(err); 
@@ -124,7 +143,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
   };
 
   const generatedId = esEdicion ? mesaAEditar.id : `MESA-${form.numero.toString().padStart(2, '0')}`;
-  const qrValue = `${import.meta.env.VITE_ALUMNO_APP_URL || 'http://localhost:5173'}/mesa/${generatedId}`;
+  const qrValue = `${getAlumnoBaseUrl()}/mesa/${generatedId}`;
 
   // Envía los datos actualizados o el nuevo registro de la mesa
   const handleSubmit = async (e) => {
@@ -132,7 +151,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
     e.preventDefault();
     setGuardando(true);
     try {
-      const kitJSON = { _usar_timer: usarTimer };
+      const kitJSON = { _usar_timer: usarTimer, _minutos_antes: minutosAntes };
       kitList.forEach(item => {
         if (item.nombre && item.nombre.trim() !== '') {
           const idInterno = item.nombre.trim().toLowerCase().replace(/\s+/g, '_');
@@ -143,7 +162,7 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
         }
       });
 
-      const res = await fetch(esEdicion ? `http://localhost:3000/api/mesas/${mesaAEditar.id}` : 'http://localhost:3000/api/mesas', {
+      const res = await fetch(esEdicion ? `${API_URL}/api/mesas/${mesaAEditar.id}` : `${API_URL}/api/mesas`, {
         method: esEdicion ? 'PUT' : 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -246,10 +265,34 @@ export default function ModalMesa({ onClose, onSaveSuccess, mesaAEditar = null }
               <div>
                 <strong>Usar temporizador de fin de clase (Bloques de 2h: 8:00 a 18:00)</strong>
                 <p>
-                  Si está activo, la sesión del alumno mostrará la cuenta regresiva y pasará automáticamente a Revisión 15 min antes del fin de clase (09:45, 11:45, 13:45, 15:45, 17:45).
+                  {minutosAntes === 10
+                    ? 'Si está activo, la sesión del alumno mostrará la cuenta regresiva y pasará automáticamente a Revisión 10 min antes del fin de clase (09:50, 11:50, 13:50, 15:50, 17:50).'
+                    : 'Si está activo, la sesión del alumno mostrará la cuenta regresiva y pasará automáticamente a Revisión 15 min antes del fin de clase (09:45, 11:45, 13:45, 15:45, 17:45).'}
                 </p>
               </div>
             </label>
+
+            {usarTimer && (
+              <div className={styles.timerSelectorRow}>
+                <span className={styles.timerSelectorLabel}>Corte antes de terminar las 2h:</span>
+                <div className={styles.timerOpciones}>
+                  <button
+                    type="button"
+                    className={`${styles.timerOpcionBtn} ${minutosAntes === 15 ? styles.timerOpcionActiva : ''}`}
+                    onClick={() => setMinutosAntes(15)}
+                  >
+                    15 min antes (:45)
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.timerOpcionBtn} ${minutosAntes === 10 ? styles.timerOpcionActiva : ''}`}
+                    onClick={() => setMinutosAntes(10)}
+                  >
+                    10 min antes (:50)
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sección de edición de materiales genéricos / kit de accesorios */}

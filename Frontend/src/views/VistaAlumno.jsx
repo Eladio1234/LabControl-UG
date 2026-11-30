@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
+import { API_URL } from '../config/api';
 import styles from './VistaAlumno.module.css';
 
 // Lee si la mesa tiene habilitado el temporizador de corte de clase (por defecto true)
@@ -18,18 +19,36 @@ const mesaUsaTimer = (kitObj) => {
   return true;
 };
 
-// Calcula el bloque de 2 horas (de 8:00 a 18:00) y la hora exacta de corte (15 min antes del fin: 09:45, 11:45, 13:45, 15:45, 17:45)
-const calcularInfoCorteClase = (ahora = new Date()) => {
+// Lee cuántos minutos antes del fin de clase corta el temporizador (15 o 10; por defecto 15)
+const leerMinutosAntesMesa = (kitObj) => {
+  if (!kitObj) return 15;
+  let obj = kitObj;
+  if (typeof obj === 'string') {
+    try { obj = JSON.parse(obj); } catch (e) {}
+    if (typeof obj === 'string') {
+      try { obj = JSON.parse(obj); } catch (e) {}
+    }
+  }
+  if (typeof obj === 'object' && obj !== null && '_minutos_antes' in obj) {
+    return Number(obj._minutos_antes) === 10 ? 10 : 15;
+  }
+  return 15;
+};
+
+// Calcula el bloque de 2 horas (de 8:00 a 18:00) y la hora exacta de corte (15 o 10 min antes del fin)
+const calcularInfoCorteClase = (ahora = new Date(), minutosAntes = 15) => {
+  const mins = Number(minutosAntes) === 10 ? 10 : 15;
+  const minutoCorte = 60 - mins;
   const h = ahora.getHours();
   if (h < 8 || h >= 18) return null;
   const inicioHora = h % 2 === 0 ? h : h - 1;
   const finHora = inicioHora + 2;
   const corte = new Date(ahora);
-  corte.setHours(finHora - 1, 45, 0, 0);
+  corte.setHours(finHora - 1, minutoCorte, 0, 0);
 
-  // Si ya pasamos el minuto :45 del bloque actual (ej. entre 09:45 y 09:59), el corte activo ya se alcanzó
+  // Si ya pasamos el minuto de corte del bloque actual, el corte activo ya se alcanzó
   const segundosRestantes = Math.max(0, Math.floor((corte.getTime() - ahora.getTime()) / 1000));
-  const horaCorteTexto = `${String(finHora - 1).padStart(2, '0')}:45`;
+  const horaCorteTexto = `${String(finHora - 1).padStart(2, '0')}:${String(minutoCorte).padStart(2, '0')}`;
   const bloqueTexto = `${String(inicioHora).padStart(2, '0')}:00 - ${String(finHora).padStart(2, '0')}:00`;
 
   return {
@@ -37,6 +56,7 @@ const calcularInfoCorteClase = (ahora = new Date()) => {
     segundosRestantes,
     horaCorteTexto,
     bloqueTexto,
+    minutosAntes: mins,
     enVentanaRevision: ahora >= corte
   };
 };
@@ -102,17 +122,17 @@ export default function VistaAlumno() {
   useEffect(() => {
     const cargarInfoMesa = async () => {
       try {
-        let idFormateado = mesaId.toUpperCase();
+        let idFormateado = mesaId.toUpperCase().replace(/^MESA[_ ]/, 'MESA-');
         if (!idFormateado.startsWith('MESA-')) idFormateado = `MESA-${idFormateado.padStart(2, '0')}`; 
 
-        const res = await fetch(`http://localhost:3000/api/mesas/${idFormateado}`);
+        const res = await fetch(`${API_URL}/api/mesas/${idFormateado}`);
         if (res.ok) {
           const data = await res.json();
           setDatosMesa(data);
           if (!data.notas_mantenimiento) setAceptaCondiciones(true);
         }
 
-        const urlActiva = `http://localhost:3000/api/sesiones/activa/${idFormateado}`;
+        const urlActiva = `${API_URL}/api/sesiones/activa/${idFormateado}`;
         const resActiva = await fetch(urlActiva);
         
         if (resActiva.ok) {
@@ -145,7 +165,7 @@ export default function VistaAlumno() {
     if (estado === 'esperando_admin' && idSesion) {
       intervalo = setInterval(async () => {
         try {
-          const res = await fetch(`http://localhost:3000/api/sesiones/${idSesion}`);
+          const res = await fetch(`${API_URL}/api/sesiones/${idSesion}`);
           if (!res.ok) return;
           const sesion = await res.json();
           setSesionActual(sesion);
@@ -168,7 +188,7 @@ export default function VistaAlumno() {
     if ((estado === 'activa' || estado === 'finalizado') && idSesion) {
       intervalo = setInterval(async () => {
         try {
-          const res = await fetch(`http://localhost:3000/api/sesiones/${idSesion}`);
+          const res = await fetch(`${API_URL}/api/sesiones/${idSesion}`);
           if (!res.ok) return;
           const sesion = await res.json();
           setSesionActual(sesion);
@@ -222,30 +242,31 @@ export default function VistaAlumno() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Libera automáticamente la sesión para pasar a modo revisión cuando llega el corte (:45)
+  const timerHabilitadoEnMesa = mesaUsaTimer(datosMesa?.kit_accesorios);
+  const minutosAntesEnMesa = leerMinutosAntesMesa(datosMesa?.kit_accesorios);
+
+  // Libera automáticamente la sesión para pasar a modo revisión cuando llega el corte (:45 o :50)
   const pasarAModoRevisionAutomatico = useCallback(async () => {
     if (!idSesion || estado !== 'activa') return;
     try {
-      await fetch(`http://localhost:3000/api/sesiones/${idSesion}/liberar`, { 
+      await fetch(`${API_URL}/api/sesiones/${idSesion}/liberar`, { 
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nota_alumno: notaAlumno || 'Cierre automático por corte de horario de clase (15 min antes de finalizar el bloque).' }) 
+        body: JSON.stringify({ nota_alumno: notaAlumno || `Cierre automático por corte de horario de clase (${minutosAntesEnMesa} min antes de finalizar el bloque).` }) 
       });
       setEstado('finalizado');
     } catch (error) {
       console.error('Error al pasar a revisión automática:', error);
     }
-  }, [idSesion, estado, notaAlumno]);
+  }, [idSesion, estado, notaAlumno, minutosAntesEnMesa]);
 
-  const timerHabilitadoEnMesa = mesaUsaTimer(datosMesa?.kit_accesorios);
-
-  // Reloj de cuenta regresiva del bloque de 2 horas (8:00 a 18:00, corte a las 09:45, 11:45, 13:45, 15:45, 17:45)
+  // Reloj de cuenta regresiva del bloque de 2 horas (8:00 a 18:00, corte 15 o 10 min antes del fin)
   useEffect(() => {
     if (!timerHabilitadoEnMesa) return;
 
     const tick = () => {
       const ahora = new Date();
-      const info = calcularInfoCorteClase(ahora);
+      const info = calcularInfoCorteClase(ahora, minutosAntesEnMesa);
       setInfoClase(info);
 
       if (estado === 'activa' && sesionActual) {
@@ -254,7 +275,7 @@ export default function VistaAlumno() {
         if (hInicio >= 8 && hInicio < 18) {
           const finHora = hInicio % 2 === 0 ? hInicio + 2 : hInicio + 1;
           const corteSesion = new Date(inicioSesion);
-          corteSesion.setHours(finHora - 1, 45, 0, 0);
+          corteSesion.setHours(finHora - 1, 60 - minutosAntesEnMesa, 0, 0);
 
           if (ahora >= corteSesion) {
             pasarAModoRevisionAutomatico();
@@ -266,13 +287,13 @@ export default function VistaAlumno() {
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [timerHabilitadoEnMesa, estado, sesionActual, pasarAModoRevisionAutomatico]);
+  }, [timerHabilitadoEnMesa, minutosAntesEnMesa, estado, sesionActual, pasarAModoRevisionAutomatico]);
 
   const handleSolicitar = async (e) => {
     e.preventDefault();
     setEstado('cargando');
     try {
-      const res = await fetch('http://localhost:3000/api/sesiones/solicitar', {
+      const res = await fetch(`${API_URL}/api/sesiones/solicitar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mesa_id: datosMesa.id, nombre_alumno: form.nombre_alumno })
@@ -294,7 +315,7 @@ export default function VistaAlumno() {
     
     setEstado('cargando');
     try {
-      const res = await fetch(`http://localhost:3000/api/sesiones/${idSesion}/entrada`, {
+      const res = await fetch(`${API_URL}/api/sesiones/${idSesion}/entrada`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -323,7 +344,7 @@ export default function VistaAlumno() {
     if (!window.confirm('¿Finalizar práctica?')) return;
     setEstado('cargando');
     try {
-      await fetch(`http://localhost:3000/api/sesiones/${idSesion}/liberar`, { 
+      await fetch(`${API_URL}/api/sesiones/${idSesion}/liberar`, { 
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nota_alumno: notaAlumno }) 
@@ -357,7 +378,7 @@ export default function VistaAlumno() {
           {formatearCuentaRegresiva(infoClase.segundosRestantes)}
         </span>
         <span style={{ fontSize: '0.78rem', color: '#475569' }}>
-          La sesión pasará automáticamente a <strong>Revisión</strong> a las <strong>{infoClase.horaCorteTexto} hrs</strong> (15 min antes del fin de clase).
+          La sesión pasará automáticamente a <strong>Revisión</strong> a las <strong>{infoClase.horaCorteTexto} hrs</strong> ({infoClase.minutosAntes} min antes del fin de clase).
         </span>
       </div>
     );

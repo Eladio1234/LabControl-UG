@@ -127,6 +127,48 @@
     line-height: 1.35;
 }
 
+.timerSelectorRow {
+    margin-top: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.65rem 0.9rem;
+}
+
+.timerSelectorLabel {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1e3a8a;
+}
+
+.timerOpciones {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.timerOpcionBtn {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.timerOpcionActiva {
+    background: #1e40af;
+    color: #ffffff;
+    border-color: #1e40af;
+}
+
 .kitHeader {
     display: flex;
     justify-content: space-between;
